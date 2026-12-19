@@ -111,7 +111,7 @@ function todoPanel(){
  return '<section class="card todo"><div class="line panelhead"><h2>待跟进 <small class="count">'+todo.length+'</small></h2>'+btn('filter','查看全部','ChevronRight','plain reverse','work')+'</div><div class="tasks">'+(todo.length?todo.map(p=>'<button data-act="point" data-v="'+p.id+'" class="task"><div class="line"><b>'+p.id+' · '+esc(p.label)+'</b>'+tag(p.status)+'</div><div class="row">'+picture(submitted(p)?.photo,'thumb')+'<div><p>'+esc(textAi(p))+'</p><small>'+time(last(p).time)+' · '+(p.status==='hold'?(submitted(p)?.ai.kind==='warn'?'发现差异':'收到打卡'):'已退回')+'</small></div></div></button>').join(''):'<div class="empty">暂无待复核或整改的点位</div>')+'</div></section>'
 }
 function events(rows,full=false){
- return rows.length?rows.map(e=>'<button class="event" data-act="point" data-v="'+e.point.id+'"><span class="eventico '+e.type+'">'+icon(({hold:'Camera',pass:'Check',fix:'RotateCcw'})[e.type],16)+'</span>'+(full?picture(e.pic,'thumb'):'')+'<div><b>'+esc(e.point.label)+'</b> '+({hold:'提交了照片',pass:'验收通过',fix:'退回整改'})[e.type]+(full?'<p>'+esc(e.text||e.ai?.text)+'</p>':'')+'</div><small>'+(full&&e.sample?'演示 · ':'')+time(e.time,full)+'</small></button>').join(''):'<div class="empty">暂无验收记录</div>'
+ return rows.length?rows.map(e=>'<button class="event" data-act="point" data-v="'+e.point.id+'"><span class="eventico '+e.type+'">'+icon(({hold:'Camera',pass:'Check',fix:'RotateCcw'})[e.type],16)+'</span>'+(full?picture(e.pic,'thumb'):'')+'<div><b>'+esc(e.point.label)+'</b> '+({hold:'提交了照片',pass:'验收通过',fix:'退回整改'})[e.type]+(full?'<p>'+esc((e.supplement?.reviewer||e.reviewer?[(e.supplement||e).reviewer,(e.supplement||e).role].join(' · ')+'　':'')+(e.supplement?.text||e.text||e.ai?.text||''))+'</p>':'')+'</div><small>'+(full&&e.sample?'演示 · ':'')+time(e.time,full)+'</small></button>').join(''):'<div class="empty">暂无验收记录</div>'
 }
 function home(){
  let s=stats()
@@ -127,14 +127,56 @@ function listBox(){
 function listPage(){
  return title('点位清单','点开任意点位，查看参考图、拍摄记录和验收要求。',btn('nav','批量打印打卡码','Printer','','phone'))+'<div class="line controls"><div class="row chips">'+Object.entries({all:'全部',work:'待跟进',...states}).map(([k,t])=>btn('filter',t,'',k===filter?'on':'',k)).join('')+'</div><label class="search">'+icon('Search',16)+'<input id="search" placeholder="搜索点位或要求" value="'+esc(q)+'"></label></div><div id="listBox">'+listBox()+'</div>'
 }
-function summary(){
- return [project.name+'｜施工进度',new Date().toLocaleString('zh-CN'),overview(),...project.points.filter(x=>x.status!=='pass').map(p=>p.id+' '+p.label+' · '+states[p.status]+(p.status==='todo'?'':' — '+textAi(p)))].join('\n')
+function decisionForm(p,a,draft){
+ if(!a)return ''
+ let d=project.evidence.rows.find(x=>x.id===p.id),missing=d.missing
+ let who=sessionStorage.getItem('dy-reviewer')||'',role=sessionStorage.getItem('dy-role')||''
+ let prior=p.status==='hold'?'':('<section class="decisionPrior"><strong>'+esc(d.verdict)+'　·　'+esc(d.reviewer)+'</strong><p>'+esc(d.reason)+'</p></section>')
+ if(p.status==='fix'&&!missing)return prior
+ return prior+'<div class="verify idverify"><h3>'+(missing?'补录原决定的复核信息':p.status==='pass'?'重新退回整改':'填写验收决定')+'</h3><div class="revFields"><label>复核人姓名或工号<input id="reviewer" maxlength="32" placeholder="请输入真实姓名或工号" value="'+esc(who)+'"></label><label>岗位 / 身份<input id="role" maxlength="24" placeholder="例如　现场主管" value="'+esc(role)+'"></label></div><label>验收或退回的具体原因<textarea id="note" maxlength="300" rows="2" placeholder="请写明核对了哪些要求，哪些通过或仍需整改">'+esc(draft)+'</textarea></label><div class="row">'+(missing?btn('review','补录原决定','Save','primary','supplement'):'')+(p.status!=='fix'?btn('review','退回整改','RotateCcw','danger','fix'):'')+(p.status==='hold'?btn('review','验收通过','Check','green','pass'):'')+'</div><p>身份由复核人登记，系统不代签。'+(missing?'补录单独留痕，不改变原验收状态。':'通过或退回均须说明依据。')+'</p></div>'
+}
+function evCard(r){
+ const yes=r.status==='pass',todo=r.status==='todo'
+ const action=r.archive?'':btn('point',r.missing?'补录资料':r.status==='hold'?'作出决定':todo?'获取点位码':yes?'查看记录':'跟进整改','ChevronRight','reverse '+(r.status==='hold'?'primary':''),r.id)
+ const pic=(file,caption,lack)=>'<figure><figcaption>'+caption+'</figcaption>'+(file?'<button class="raw" data-act="zoom" data-v="'+esc(file)+'">'+picture(file,'',caption)+'</button>':'<div class="noimg">'+icon('Image',24)+lack+'</div>')+'</figure>'
+ const line=(k,v)=>'<div class="evLine"><span>'+k+'</span><b>'+esc(v)+'</b></div>'
+ return '<section class="evidenceRow card" data-key="'+r.id+'"><div class="line evTop"><h2>'+esc(r.id+' · '+r.label)+'<span class="badge '+r.status+'"><i></i>'+esc(r.verdict)+'</span>'+(r.missing?'<small class="supp">资料待补</small>':'')+'</h2><small>'+esc(r.number)+'</small></div><div class="evGrid"><div class="evPair">'+pic(r.ref,'设计参考','未提供参考图')+pic(r.photo,'现场打卡'+(r.sample?' · 模拟图':''),'缺少现场照片')+'</div><div class="evInfo">'+line('复核人',r.reviewer)+line('判断依据',r.reason)+line('下一步',r.next)+'<details><summary>施工要求与视觉提示</summary>'+line('施工要求',r.req)+line('视觉提示',r.ai)+'</details></div></div><div class="line evBottom"><small>打卡 '+r.submitted+'　　复核 '+r.time+(r.extra?'　　补录 '+r.extra:'')+'</small>'+action+'</div></section>'
 }
 function report(){
- const missing=project.points.filter(p=>p.status==='todo').map(p=>p.id+' '+p.label).join('、')
- return title('进度报告','按点位的最新状态统计，重复提交只计一次。',btn('copyReport','复制简报','Copy')+btn('long','长图','Image')+btn('print','打印 / PDF','Printer')+btn('excel','导出 Excel','Download','primary'))+'<section class="card rpt"><div class="line">'+brand+tagReport()+'</div><h2>'+esc(project.name)+'</h2><p>'+esc(project.venue)+'　·　'+new Date().toLocaleString('zh-CN')+'</p><div class="intro">'+esc(overview())+(missing?'<br>缺打卡照片　'+esc(missing):'')+'</div>'+table(project.points,true)+'<p class="foot">仅供项目内部使用　·　验收完成率 = 已验收点位数 ÷ 总点位数</p></section>'
+ const d=project.evidence
+ if(!d)return '<section class="card empty">请重新启动 2.3 版工作台，读取最新验收记录。</section>'
+ const groups=[['问题与待决策',d.rows.filter(p=>p.priority<3)],['待补录复核资料',d.rows.filter(p=>p.priority===3)],['已验收归档',d.rows.filter(p=>p.priority===4)],['历史决策与此前打卡',d.past]]
+ return title('进度报告','按问题和待决策事项排序。补拍保留上一轮记录。',btn('copyReport','复制图文','Copy')+btn('long','长图','Image')+btn('print','打印','Printer')+btn('pdf','下载 PDF','FileDown')+btn('excel','导出 Excel','Download','primary'))+
+ '<div class="rptBody"><section class="card evTitle"><div class="line"><h2>'+icon('ClipboardCheck',22)+'验收决策单</h2><span>单号 '+esc(d.code)+'</span></div><h3>'+esc(d.title)+'</h3><div class="evCount">'+esc(d.summary)+'</div><p>'+esc(d.venue)+'　·　'+d.created+'　·　仅供项目内部使用</p></section>'+
+ groups.map(([t,items])=>!items.length?'':'<div class="evGroup"><h2>'+t+' <small>'+items.length+'</small></h2>'+items.map(evCard).join('')+'</div>').join('')+'<p class="foot">复核人由本人登记，视觉提示仅供参考。历史记录不重复计入进度。</p></div>'
 }
-function tagReport(){return '<small>'+(project.demo?'演示数据　·　':'')+'施工进度与现场验收</small>'}
+async function exportFile(kind){
+ const d=project.evidence,name='点验-'+d.title+'-验收决策单-'+d.code
+ const fmt=kind==='excel'?'xlsx':kind==='pdf'?'pdf':'png'
+ const fetchFile=async()=>{
+    const r=await fetch(api('report.'+fmt)+'&rev='+encodeURIComponent(d.code),{cache:'no-store'})
+    if(!r.ok){const body=await r.json().catch(()=>({}));throw Error(body.error||'导出没有完成，请刷新后重试')}
+    return await r.blob()
+ }
+ const download=(blob,ext)=>{
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(u),45000)
+ }
+ hint('正在整理决策单与对比图…')
+ const file=fetchFile()
+ if(kind==='copyReport'&&navigator.clipboard?.write&&window.ClipboardItem){
+   try{
+     const rich=file.then(async b=>{
+       if(b.type!=='image/png')throw Error('分页导出')
+       const uri=await new Promise((res,rej)=>{let reader=new FileReader();reader.onload=()=>res(reader.result);reader.onerror=rej;reader.readAsDataURL(b)})
+       return new Blob(['<strong>'+esc(d.title)+' · 验收决策单</strong><div>'+esc(d.summary)+'</div><img alt="验收决策单" width="850" src="'+uri+'">'],{type:'text/html'})
+     })
+     await navigator.clipboard.write([new ClipboardItem({'image/png':file,'text/html':rich})]);hint('已复制含对比图的完整决策单');return
+   }catch{}
+ }
+ const b=await file,ext=b.type.includes('zip')?'zip':fmt
+ download(b,ext)
+ hint(kind==='copyReport'?'剪贴板暂不可用或报告过长，已下载完整图文文件。':ext==='zip'?'已分成多张长图并打包':'已生成验收决策单')
+}
 function qr(url){
  let code=qrcode(0,'M');code.addData(url);code.make()
  return '<div class="qr">'+code.createSvgTag({cellSize:6,margin:24,scalable:true})+'</div>'
@@ -197,13 +239,13 @@ function compare(ai,old){
 }
 function detail(id){
  let p=point(id),a=submitted(p),h=last(p),open=p.status!=='pass',draft=modal==='detail'&&modalId===id?$('#note')?.value||'':''
- let timeline=p.history.map((e,i)=>'<div class="historyrow">'+(e.photo?'<button class="raw" data-act="zoom" data-v="'+e.photo+'">'+picture(e.photo,'thumb')+'</button>':'<span class="eventico '+e.type+'">'+icon(e.type==='fix'?'RotateCcw':'Check')+'</span>')+'<div><b>'+({hold:'提交打卡',pass:'验收通过',fix:'退回整改'})[e.type]+'</b><small>　'+time(e.time,true)+(e.sample?' · 演示':'')+'</small><p>'+esc(e.text||e.ai?.text)+'</p></div></div>').reverse().join('')
+ let timeline=p.history.map((e,i)=>'<div class="historyrow">'+(e.photo?'<button class="raw" data-act="zoom" data-v="'+e.photo+'">'+picture(e.photo,'thumb')+'</button>':'<span class="eventico '+e.type+'">'+icon(e.type==='fix'?'RotateCcw':'Check')+'</span>')+'<div><b>'+({hold:'提交打卡',pass:'验收通过',fix:'退回整改'})[e.type]+'</b><small>　'+time(e.time,true)+(e.sample?' · 演示':'')+'</small><p>'+esc((e.supplement?.reviewer||e.reviewer?[(e.supplement||e).reviewer,(e.supplement||e).role].join(' · ')+'　':'')+(e.supplement?.text||e.text||e.ai?.text||''))+'</p></div></div>').reverse().join('')
  const ref=a?.ref||p.ref
  sheet('detail',id,esc(p.id+' · '+p.label),'<div class="line dtop">'+tag(p.status)+'<div class="row">'+(!a||p.status==='fix'?btn('edit','编辑要求','Pencil','plain',id):'')+btn('qr','点位码','QrCode','plain',id)+'</div></div><p class="req">'+esc(p.req)+'</p>'+
  '<div class="pictures">'+[['设计参考',ref],['最近打卡'+(a?.sample?' · 演示':''),a?.photo]].map(([n,f])=>'<div><small>'+n+'</small>'+(f?'<button data-act="zoom" class="raw pic" data-v="'+f+'">'+picture(f)+'</button>':'<div class="noimg pic">'+icon('Image',28)+(n==='设计参考'?'请添加参考图':'等待师傅拍照')+'</div>')+'</div>').join('')+'</div>'+
  (a&&ref?'<details class="overlay"><summary>叠图比对</summary><div class="overlayimg">'+picture(ref)+picture(a.photo,'topphoto')+'</div><label>参考图 <input type="range" id="opacity" value="50" min="0" max="100"> 现场图</label></details>':'')+compare(a?.ai,a?.rechecked)+studio.billSummary(id)+chatLink(id)+
  (p.status==='fix'?'<div class="alert">整改要求　'+esc(h.text)+'</div>'+((a?.ref!==p.ref||a?.req!==p.req)?'<p>以上为历史打卡对比，最新参考图已更新至师傅端。</p>':''):'')+
- (a&&p.status!=='fix'?'<div class="verify"><textarea id="note" maxlength="300" placeholder="填写验收意见，退回整改时必填">'+esc(draft)+'</textarea><div class="row">'+btn('review','退回整改','RotateCcw','danger','fix')+(open?btn('review','验收通过','Check','green','pass'):'')+'</div></div>':'')+
+ decisionForm(p,a,draft)+
  (!a?btn('qr','扫码拍照打卡','QrCode','primary full',id):'')+(timeline?'<h3 class="histtitle">打卡与验收记录</h3>'+timeline:''),'wide')
 }
 function edit(id){
@@ -352,11 +394,13 @@ document.addEventListener('click',async e=>{
  case 'unzoom':$('#zoom')?.remove();break
  case 'update':await request('edit',{point:v,ver:editing,req:$('#req').value,photo:temp});await load();detail(v);hint('要求已更新');break
  case 'review':{
- let id=modalId;await request('review',{action:v,note:$('#note').value,point:id,ver:point(id).ver});close();await load();hint(v==='pass'?'已验收通过':'已退回，整改意见已同步');break}
- case 'copyReport':copy(summary());break
- case 'long':exportLong();break
- case 'print':window.print();break
- case 'excel':location.href=api('report.xlsx');break
+ let id=modalId,reviewer=$('#reviewer').value.trim(),role=$('#role').value.trim(),note=$('#note').value.trim()
+ if(!reviewer||!role||note.length<4)throw Error('请填写复核人、岗位和具体理由（至少 4 字）')
+ await request(v==='supplement'?'supplement':'review',{action:v,reviewer,role,note,point:id,ver:point(id).ver})
+ sessionStorage.setItem('dy-reviewer',reviewer);sessionStorage.setItem('dy-role',role)
+ close();await load();hint(v==='supplement'?'已补录，原决定不变':v==='pass'?'已验收通过':'已退回，整改意见已同步');break}
+ case 'copyReport':case 'long':case 'pdf':case 'excel':await exportFile(a);break
+ case 'print':if(view==='report')await Promise.all([...document.querySelectorAll('.evPair img')].map(i=>i.decode().catch(()=>{})));window.print();break
  case 'switch':location.href='/?id='+v;break
  case 'manual':await manual();break
  case 'create':createPage();break
@@ -429,32 +473,3 @@ async function boot(){
  else if(!worker&&project&&point(params.get('point')))detail(params.get('point'))
 }
 boot().catch(()=>{app.innerHTML='<div class="loader">请从「启动活动工作台」启动最新服务后刷新。</div>'})
-function exportLong(){
- const canvas=document.createElement('canvas'),s=stats()
- canvas.width=1080;canvas.height=490+project.points.length*126
- const g=canvas.getContext('2d'),bar=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
- function txt(t,x,y,px=26,color='#223048',bold=500,max=940){
-    g.font=bold+' '+px+'px -apple-system, "PingFang SC", sans-serif'
-    g.fillStyle=color
-    let v=t
-    if(g.measureText(v).width>max){while(v.length&&g.measureText(v+'…').width>max)v=v.slice(0,-1);v+='…'}
-    g.fillText(v,x,y)
- }
- bar(0,0,1080,canvas.height,'white');bar(0,0,1080,14,'#ff611e')
- txt('点验   /   施工进度报告',60,84,30,'#d95112',650)
- txt(new Date().toLocaleString('zh-CN'),704,84,23,'#667287')
- txt(project.name,60,174,47,'#1b283f',700)
- txt(project.venue+(project.demo?'   ·   演示数据':''),60,224,26,'#62728b')
- bar(60,260,960,116,'#f4f7f9')
- txt(s.percent+'%',88,337,54,'#07855d',720)
- txt('已验收 '+s.pass+'/'+s.n+'    待复核 '+s.hold+'    需整改 '+s.fix+'    未打卡 '+s.todo,360,330,29,'#253247',570,624)
- project.points.forEach((p,i)=>{
- const y=450+i*126
- bar(60,y-22,6,29,co[p.status]);txt(p.id+'    '+p.label,87,y,31,'#1b283f',620,655)
- txt(states[p.status],905,y,27,co[p.status],630)
- txt(textAi(p),87,y+49,25,'#526173',450,914)
- bar(60,y+82,960,1,'#e3e7ed')
- })
- txt('仅项目内部使用   ·   长文本已节选，详见工作台或 Excel 进度表',60,canvas.height-35,22,'#718298')
- const a=document.createElement('a');a.download='点验-'+project.name+'-进度报告.png';a.href=canvas.toDataURL('image/png');a.click()
-}

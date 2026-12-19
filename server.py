@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit,parse_qs
 from xml.sax.saxutils import escape
 
-import agents
+import agents,decisions
 from semantic import evaluate, ENGINE
 os.umask(0o077)
 BASE=Path(__file__).resolve().parent
@@ -16,6 +16,7 @@ HOME=Path(os.getenv('DY_DATA',Path.home()/'Library/Application Support/Dianyan28
 MEDIA=HOME/'photos'
 MEDIA.mkdir(parents=True,exist_ok=True)
 if sys.version_info[:2]==(3,12):sys.path.insert(0,str(BASE/'pushlib'))
+if sys.version_info[:2]==(3,12):sys.path.insert(0,str(BASE/'exportlib'))
 PORT=int(os.getenv('DY_PORT','8828'))
 LOCAL='127.0.0.1:'+str(PORT)
 LOCK=threading.Condition(threading.RLock())
@@ -74,7 +75,7 @@ def seed(sample=True):
             p=point(pr,code);t=now()-(11-j*2)*60000
             p.update(status=s,ver=1,history=[dict(type='hold',time=t,photo=img+'.jpg',sample=True,ref=p['ref'],req=p['req'],ai={'kind':'review','text':'演示记录，请人工核对现场细节。','engine':'示例数据'})])
             if s!='hold':
-                p['history'].append(dict(type=s,time=t+30000,sample=True,text='请换成陶橙色的导视牌，保留向右箭头。' if s=='fix' else '已确认布置。'))
+                p['history'].append(dict(type=s,time=t+30000,sample=True,reviewer='林岚（模拟）',role='现场主管',text={'C05':'现场导视为蓝色，设计要求陶橙色。请更换后保留向右箭头。','A02':'对照示意，左侧音箱和支架的位置符合布置要求。','A03':'右侧音箱与左侧成对摆放，位置已确认。','B':'按示意核对了六排座位和中央通道。','C01':'签到台位于入口左侧，朝向与布置方案一致。'}[code]))
                 p['ver']+=1
     else:pr['name']+=' · 新场次'
     return pr
@@ -90,6 +91,7 @@ def snapshot(pr,admin):
         o['team']['subscribed']=bool(info and info.get('sub'))
     o['points']=[{**p,'history':[enrich(a) for a in p['history']]} for p in pr['points']]
     if admin:
+        o['evidence']=decisions.data(pr,enrich)
         o['plan']=pr.get('plan')
         o['ledger']=pr.get('ledger',{})
         o['semantic']=(ENGINE/'compare').exists() and (ENGINE/'vision.onnx').exists()
@@ -138,26 +140,6 @@ def recheck():
             rechecked[a['photo']]=result
             pr['rev']+=1
             LOCK.notify_all()
-def excel(p):
-    from collections import Counter
-    counts=Counter(q['status'] for q in p['points']);n=len(p['points'])
-    rows=[[p['name'],'生成时间',stamp(now()),p['venue']],['总点位',str(n),'已打卡',str(n-counts['todo']),'已验收',str(counts['pass']),'验收率',f"{counts['pass']*100/n:.1f}%"],['编号','点位','状态','打卡时间','对比提示','复核意见','施工要求','打卡次数']]
-    for q in p['points']:
-        h=q['history'];a=[enrich(v) for v in h if v['type']=='hold'];l=a[-1] if a else {}
-        rows.append([q['id'],q['label'],STATUS[q['status']],stamp(l.get('time')),l.get('ai',{}).get('text',''),h[-1].get('text','') if h else '',q['req'],str(len(a))])
-    def cells(i,row):
-        return f'<row r="{i}" ht="36" customHeight="1">'+''.join(f'<c r="{chr(65+j)}{i}" t="inlineStr"><is><t>{escape(str(v))}</t></is></c>' for j,v in enumerate(row))+'</row>'
-    cols=''.join(f'<col min="{i}" max="{i}" width="{w}" customWidth="1"/>' for i,w in enumerate([32,19,26,25,68,48,66,14],1))
-    m='http://schemas.openxmlformats.org/spreadsheetml/2006/main';r='http://schemas.openxmlformats.org/officeDocument/2006/relationships';pr='http://schemas.openxmlformats.org/package/2006/relationships'
-    f=io.BytesIO()
-    with zipfile.ZipFile(f,'w',zipfile.ZIP_DEFLATED) as z:
-        z.writestr('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>')
-        for fn,kind,target in [('_rels/.rels','officeDocument','xl/workbook.xml'),('xl/_rels/workbook.xml.rels','worksheet','worksheets/sheet1.xml')]:
-            z.writestr(fn,f'<Relationships xmlns="{pr}"><Relationship Id="rId1" Type="{r}/{kind}" Target="{target}"/></Relationships>')
-        z.writestr('xl/workbook.xml',f'<workbook xmlns="{m}" xmlns:r="{r}"><sheets><sheet name="施工进度" sheetId="1" r:id="rId1"/></sheets></workbook>')
-        z.writestr('xl/worksheets/sheet1.xml',f'<worksheet xmlns="{m}"><cols>{cols}</cols><sheetData>'+''.join(cells(i,row) for i,row in enumerate(rows,1))+f'</sheetData><autoFilter ref="A3:H{len(rows)}"/></worksheet>')
-    return f.getvalue()
-
 projects={}
 desk=agents.AgentDesk(LOCK,projects,save)
 connections={}
@@ -232,6 +214,7 @@ class Handler(BaseHTTPRequestHandler):
             mime={'js':'text/javascript','mjs':'text/javascript','css':'text/css','jpg':'image/jpeg','svg':'image/svg+xml'}[path.split('.')[-1]]
             return self.send((WEB/path[1:]).read_bytes(),mime=mime)
         if path=='/dycheck' and admin:return self.send({'name':'dianyan28','root':str(HOME)})
+        report_request=None
         token=None
         with LOCK:
             if path.startswith('/w/'):
@@ -248,12 +231,21 @@ class Handler(BaseHTTPRequestHandler):
             if not post:
                 if path=='/':return self.send((WEB/'index.html').read_bytes(),mime='text/html; charset=utf-8')
                 if path=='/state':return self.send(snapshot(pr,admin))
-                if path=='/report.xlsx' and admin:return self.send(excel(pr),mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',extra={'Content-Disposition':'attachment; filename="Dianyan-'+pr['id']+'.xlsx"'})
+                if path in ('/report.xlsx','/report.pdf','/report.png') and admin:report_request=(path.split('.')[1],decisions.data(pr,enrich))
                 if path.startswith('/img/'):
                     f=path[5:]
                     if not any(f==p['ref'] or any(f in (r.get('photo'),r.get('ref')) for r in p['history']) for p in pr['points']):return self.send({},404)
                     return self.send(stored(f).read_bytes(),mime='image/jpeg')
-                if path!='/events':return self.send({},404)
+                if path!='/events' and not report_request:return self.send({},404)
+        if report_request:
+            kind,view=report_request
+            expect=q.get('rev',[''])[0]
+            if expect and expect!=view['code']:return self.send({'error':'项目刚刚更新，请核对最新状态后导出。'},409)
+            try:body,ext=decisions.output(kind,view,stored)
+            except (OSError,ImportError,RuntimeError,ValueError) as e:
+                print('Report issue',type(e).__name__,flush=True)
+                return self.send({'error':'报告生成失败，请检查本机导出组件并重新启动。'},500)
+            return self.send(body,mime={'pdf':'application/pdf','png':'image/png','xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','zip':'application/zip'}[ext],extra={'Content-Disposition':'attachment; filename="T05-'+view['code']+'.'+ext+'"'})
         if not post:return self.events(pr['id'],token)
         size=int(self.headers.get('Content-Length','0'))
         if not 0<size<LIMIT:return self.send({'error':'照片过大，请缩小后重试'},413)
@@ -295,18 +287,24 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/rotate' and admin:
                 if bridge and bridge.session and bridge.session['project'] is pr:bridge.stop()
                 pr['key']=secrets.token_urlsafe(21);save(pr);return self.send({'ok':True})
-            if path not in ('/checkin','/review','/edit') or (not admin and path!='/checkin'):return self.send({'error':'权限不足'},403)
+            if path not in ('/checkin','/review','/edit','/supplement') or (not admin and path!='/checkin'):return self.send({'error':'权限不足'},403)
             p=point(pr,clean(data['point']))
             job=clean(data.get('job',''),80)
             if path=='/checkin' and job in pr['jobs']:return self.send({'ok':True,'repeat':True})
             def conflict():
                 return self.send({'error':'此点位已更新。请核对最新状态后再提交。'},409)
             if p['ver']!=data.get('ver'):return conflict()
+            if path=='/supplement':
+                h=p['history']
+                if not h or h[-1].get('type') not in ('pass','fix') or h[-1].get('supplement') or (h[-1].get('reviewer') and h[-1].get('role') and decisions.realreason(h[-1].get('text'))):
+                    raise ValueError('该记录无需补录或已补录')
+                h[-1]['supplement']={'time':now(),**decisions.new_record(data)}
+                p['ver']+=1;save(pr);return self.send({'ok':True})
             if path=='/review':
-                action=data['action'];msg=clean(data.get('note',''),300)
+                action=data['action'];details=decisions.new_record(data)
                 if action not in ('fix','pass') or not p['history'] or p['status']==action:raise ValueError('当前点位不可重复验收')
-                if action=='fix' and not msg:raise ValueError('请填写师傅需要整改的内容')
-                agents.setup(pr);p['history'].append({'time':now(),'type':action,'text':msg or '已通过现场验收。'})
+                if not any(e.get('photo') for e in p['history']):raise ValueError('没有照片，不能提交决定')
+                agents.setup(pr);p['history'].append({'time':now(),'type':action,**details})
                 p['status']=action;p['ver']+=1
                 agents.approval(pr,p,p['history'][-1]);save(pr);return self.send({'ok':True})
             if path=='/edit':
@@ -383,7 +381,7 @@ def launch():
                     LOCK.notify_all()
     threading.Thread(target=refresh,daemon=True).start()
     threading.Thread(target=recheck,daemon=True).start()
-    print('活动工作台 · T05 2.2 ｜ 电脑管理台 http://'+LOCAL+'/\n在管理台选跨网码或同网备用码。\n保持此服务运行。可在管理台中停止，也可按 Control + C。',flush=True)
+    print('活动工作台 · T05 2.3 ｜ 电脑管理台 http://'+LOCAL+'/\n在管理台选跨网码或同网备用码。\n保持此服务运行。可在管理台中停止，也可按 Control + C。',flush=True)
     if '--remote' in sys.argv and bridge:
         bridge.start(min(projects.values(),key=lambda p:p['created']))
     if '--open' in sys.argv:threading.Timer(.45,lambda:webbrowser.open('http://'+LOCAL+('/?tab=phone' if '--remote' in sys.argv else '/'))).start()

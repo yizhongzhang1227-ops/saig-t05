@@ -21,7 +21,6 @@
 *.bundle
 pushlib/
 exportlib/
-engine/include/
 engine/compare
 connect/cloudflared
 photos/
