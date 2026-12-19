@@ -78,7 +78,7 @@ async function start(){
  try{await load();listen();flush()}
  catch(e){
  if(e.status===404&&pid&&!project){pid='';return start()}
- app.innerHTML='<div class="loader">'+brand+'<h3>'+(e.status===403?'请重新扫码':'等待电脑端连接')+'</h3><p>确认点验正在运行，手机与电脑处在同一局域网。</p>'+btn('retry','重新连接','RefreshCw')+'</div>'
+ app.innerHTML='<div class="loader">'+brand+'<t05-appearance></t05-appearance><h3>'+(e.status===403?'请重新扫码':'等待电脑端连接')+'</h3><p>确认点验正在运行，手机与电脑处在同一局域网。</p>'+btn('retry','重新连接','RefreshCw')+'</div>'
  if(!e.status)retry=setTimeout(start,4000)
  }}
 window.addEventListener('online',()=>{if(project&&!stopped){listen();load().catch(()=>{});flush()}})
@@ -94,7 +94,7 @@ function nav(){
 return '<aside><div class="brand"><img src="/mark.svg" width="34" alt=""><b>活动工作台</b></div><div class="role">'+icon('Layers',15)+'蜂鸟创意　/　T05</div><nav>'+Object.entries(pages).map(([id,[ic,n]])=>(id==='list'?'<hr>':'')+btn('nav',n+(id==='inbox'?CC.badge(project.team?.unread):''),ic,id===view?'active':'',id)).join('')+'</nav><div class="navend"><div class="host">'+icon('ShieldCheck',18)+'<span>本机存储<small>仅项目内部使用</small></span></div>'+btn('stopAsk','停止服务','Power','plain')+'</div></aside>'
 }
 function header(){
- return '<header><div class="projecthead"><button data-act="nav" data-v="projects" class="proj">'+icon('Building2',19)+'<strong>'+esc(project.name)+'</strong>'+icon('ChevronDown',15)+'</button>'+(project.demo?'<span class="demo">演示项目</span>':'')+'</div><div class="row">'+presence()+sync()+btn('nav',CC.badge(project.team?.unread),'Bell','square cc-bell','inbox')+btn('qr','手机打卡码','QrCode','primary')+'</div></header>'
+ return '<header><div class="projecthead"><button data-act="nav" data-v="projects" class="proj">'+icon('Building2',19)+'<strong>'+esc(project.name)+'</strong>'+icon('ChevronDown',15)+'</button>'+(project.demo?'<span class="demo">演示项目</span>':'')+'</div><div class="row">'+presence()+sync()+'<t05-appearance></t05-appearance>'+btn('nav',CC.badge(project.team?.unread),'Bell','square cc-bell','inbox')+btn('qr','手机打卡码','QrCode','primary')+'</div></header>'
 }
 function title(n,sub,tools=''){return '<div class="line title"><div><h1>'+n+'</h1><p>'+sub+'</p></div><div class="row">'+tools+'</div></div>'}
 function metrics(){
@@ -104,7 +104,7 @@ function metrics(){
 }
 function legend(){return '<div class="legend">'+['pass','hold','fix','todo'].map(k=>tag(k)).join('')+'</div>'}
 function floorplan(big=false){
- return '<section class="card map"><div class="line panelhead"><h2>'+icon('Layers')+'施工点位图</h2>'+btn(big?'close':'expand',big?'关闭':'放大',big?'X':'Maximize','plain')+'</div><div class="gridbg">'+drawMap(project,co,esc)+'</div><div class="line legendline">'+legend()+'<small>点选查看详情</small></div></section>'
+ return '<section class="card map"><div class="line panelhead"><h2>'+icon('Layers')+'施工点位图</h2>'+(big?'<t05-appearance></t05-appearance>':'')+btn(big?'close':'expand',big?'关闭':'放大',big?'X':'Maximize','plain')+'</div><div class="gridbg">'+drawMap(project,co,esc)+'</div><div class="line legendline">'+legend()+'<small>点选查看详情</small></div></section>'
 }
 function todoPanel(){
  let todo=project.points.filter(p=>['hold','fix'].includes(p.status)).sort((a,b)=>last(b).time-last(a).time)
@@ -225,7 +225,7 @@ function baseRender(){
 }
 function sheet(name,id,title,body,wide=''){
  modal=name;modalId=id
- pop.innerHTML='<div class="backdrop"><section class="dialog '+wide+'" role="dialog" aria-modal="true"><div class="line dhead"><h2>'+title+'</h2>'+btn('close','','X','square')+'</div><div class="dbody">'+body+'</div></section></div>'
+ pop.innerHTML='<div class="backdrop"><section class="dialog '+wide+'" role="dialog" aria-modal="true"><div class="line dhead"><h2>'+title+'</h2><t05-appearance></t05-appearance>'+btn('close','','X','square')+'</div><div class="dbody">'+body+'</div></section></div>'
  document.body.classList.add('locked')
 }
 function close(){pop.innerHTML='';modal='';modalId='';document.body.classList.remove('locked')}
@@ -295,7 +295,7 @@ function drawPhone(){
  (submit?'<div class="capture"><p>确认拍摄或选图后自动提交，仅项目内使用。</p><div class="row">'+camera('camera',a?'重新拍照':'拍照打卡','Camera','primary',true)+camera('album','相册','Images','',false)+'</div></div>':'')+
  (submit&&project.demo&&['A01','C05'].includes(p.id)?'<details class="samples"><summary>用演示图试打卡</summary><div class="row">'+btn('sample','蓝色错版','Image','','bad')+btn('sample','陶橙正确版','Image','','ok')+'</div><p>使用示意图并标记为演示记录。</p></details>':'')
  :'<h1>选择打卡点位</h1><div class="mList">'+list+'</div>'
- app.innerHTML='<article class="mobile"><div class="line mobilebrand">'+brand+sync()+'</div><div class="mproject">'+esc(project.name)+(project.demo?'　·　演示':'')+'</div>'+(!p&&queue.length?'<div class="alert">本机有 '+queue.length+' 张照片待同步。'+queue.map(x=>btn('pick',esc(x.point),'','plain',x.point)).join('')+'</div>':'')+body+'<p class="foot">'+icon('ShieldCheck',14)+'照片仅供项目内部验收</p></article>'
+ app.innerHTML='<article class="mobile"><div class="line mobilebrand">'+brand+sync()+'<t05-appearance></t05-appearance></div><div class="mproject">'+esc(project.name)+(project.demo?'　·　演示':'')+'</div>'+(!p&&queue.length?'<div class="alert">本机有 '+queue.length+' 张照片待同步。'+queue.map(x=>btn('pick',esc(x.point),'','plain',x.point)).join('')+'</div>':'')+body+'<p class="foot">'+icon('ShieldCheck',14)+'照片仅供项目内部验收</p></article>'
 }
 async function jpeg(file){
  if(file.size>36000000)throw Error('照片过大，请选择较小的图片')
@@ -366,6 +366,7 @@ document.addEventListener('change',async e=>{
  e.target.value=''
 })
 document.addEventListener('click',async e=>{
+ if(e.target.closest('t05-appearance'))return
  const {act:a,v}=actInfo(e)
  if(e.target.matches('.backdrop')){close();return}
  if(!a)return
@@ -390,7 +391,7 @@ document.addEventListener('click',async e=>{
  case 'try':window.open(phoneURL(v),'_blank','noopener');break
  case 'pick':selected=v;history.replaceState(null,'',base+(v?'?p='+v:''));render();window.scrollTo(0,0);break
  case 'edit':editing=point(v).ver;edit(v);break
- case 'zoom':document.body.insertAdjacentHTML('beforeend','<div id="zoom" data-act="unzoom">'+picture(v)+btn('unzoom','关闭','X')+'</div>');break
+ case 'zoom':document.body.insertAdjacentHTML('beforeend','<div id="zoom" data-act="unzoom">'+picture(v)+'<div class="row"><t05-appearance></t05-appearance>'+btn('unzoom','关闭','X')+'</div></div>');break
  case 'unzoom':$('#zoom')?.remove();break
  case 'update':await request('edit',{point:v,ver:editing,req:$('#req').value,photo:temp});await load();detail(v);hint('要求已更新');break
  case 'review':{

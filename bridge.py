@@ -210,10 +210,13 @@ class Phone(BaseHTTPRequestHandler):
     def setup(self):super().setup();self.connection.settimeout(35)
     def send(self,b=b'',status=200,mime='application/octet-stream'):
         self.send_response(status)
-        for k,v in [('Cache-Control','private, no-store'),('Referrer-Policy','no-referrer'),('X-Robots-Tag','noindex, nofollow, noarchive'),('Cross-Origin-Resource-Policy','same-origin'),('X-Content-Type-Options','nosniff'),('Content-Security-Policy',"default-src 'none'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),('Content-Type',mime),('Content-Length',str(len(b)))]:self.send_header(k,v)
+        for k,v in [('Cache-Control','private, no-store'),('Referrer-Policy','no-referrer'),('X-Robots-Tag','noindex, nofollow, noarchive'),('Cross-Origin-Resource-Policy','same-origin'),('X-Content-Type-Options','nosniff'),('Content-Security-Policy',"default-src 'none'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),('Content-Type',mime),('Content-Length',str(len(b)))]:self.send_header(k,v)
         self.end_headers();self.wfile.write(b)
     def do_GET(self):
         if not self.server.bridge.active(self.server.session):return self.send(status=403)
+        if self.path in ('/appearance.css','/appearance.js'):
+            mime='text/css' if self.path.endswith('.css') else 'text/javascript'
+            return self.send((HERE.parent/'web'/self.path[1:]).read_bytes(),mime=mime+';charset=utf-8')
         if self.path in ('/boss/','/boss/boss.js','/boss/app.webmanifest','/boss/sw.js','/boss/icon.png'):
             f={'/boss/':'boss.html'}.get(self.path,self.path.split('/')[-1])
             return self.send((HERE/'boss'/f).read_bytes(),mime={'html':'text/html;charset=utf-8','js':'text/javascript;charset=utf-8','webmanifest':'application/manifest+json','png':'image/png'}[f.split('.')[-1]])
