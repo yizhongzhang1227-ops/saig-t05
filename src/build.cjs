@@ -1,0 +1,5 @@
+const fs=require('fs'),path=require('path'),nm=path.resolve('node_modules')
+let esbuild=require(nm+'/esbuild')
+esbuild.buildSync({entryPoints:['desk.mjs'],bundle:true,minify:true,platform:'browser',format:'esm',nodePaths:[nm],outfile:'../web/studio/desk.js',target:'es2022',charset:'utf8'})
+let lic=['three','html2canvas','base64-arraybuffer','utrie','css-line-break','text-segmentation'].map(n=>n+'\n'+fs.readFileSync(nm+'/'+n+'/LICENSE','utf8')).join('\n')+'\nfflate (MIT) Copyright (c) 2020 Arjun Barrett\n'+fs.readFileSync(nm+'/three/LICENSE','utf8').split('Permission is hereby granted').map((v,i)=>i?'Permission is hereby granted'+v:'').join('')
+fs.writeFileSync('../vendor/Scene-LICENSE.txt',lic)

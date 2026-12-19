@@ -1,3 +1,5 @@
 #!/bin/zsh
 cd -- "${0:A:h}"
-exec /usr/bin/python3 -B server.py --open
+p="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3"
+[[ -x "$p" ]] || p=/usr/bin/python3
+exec "$p" -Bu server.py --open

@@ -32,7 +32,7 @@ export function drawMap(project,cn,esc){
     const [sx,sy]=coord(x+w*.1,y+.195,62),len=w*.8*302/W
     o+='<g transform="matrix(1 .5066 0 1 '+sx+' '+sy+')"><rect width="'+len+'" height="52" fill="url(#led)"/>'
     for(let j=0;j<11;j++)o+='<path d="M0 '+(38+j)+' Q '+(len*.22)+' '+(27+j)+' '+(len*.51)+' '+(39+j)+' T '+len+' '+(25+j)+'" fill="none" stroke="#ffebbb" stroke-opacity=".62" stroke-width=".6"/>'
-    o+='<rect x="10" y="9" width="13" height="1.6" fill="#fff"/><rect x="10" y="12" width="6" height="1.2" fill="#fff"/><text x="'+len/2+'" y="28" font-size="9.5" font-weight="700" fill="white" text-anchor="middle">'+(project.demo?'江岸咖啡冬季新品发布会':'MAIN  STAGE')+'</text></g>'
+    o+='<rect x="10" y="9" width="13" height="1.6" fill="#fff"/><rect x="10" y="12" width="6" height="1.2" fill="#fff"/><text x="'+len/2+'" y="28" font-size="9.5" font-weight="700" fill="white" text-anchor="middle">'+(esc(project.name.slice(0,12)))+'</text></g>'
     for(let f of [.08,.34,.64,.9])o+=block(x+f*w,y+d*.71,.19,.18,10,3,light,'#1b2b36','#132134')
     o+=block(x+w*.32,y+d,.36*w,.25,0,6,'#707c8e','#334257','#303e4d')
    }else if(k==='sound'){
