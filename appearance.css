@@ -1,0 +1,152 @@
+/* A native picker keeps keyboard and phone interactions familiar, even in dialogs. */
+t05-appearance {
+  position:relative; flex:none; display:inline-flex; align-items:center; gap:7px;
+  padding:0 11px; min-height:38px; font:550 13px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  white-space:nowrap; border:1px solid var(--border,#dce2e9); border-radius:10px;
+  color:var(--ink,#243044); background:var(--surface,#fff);
+}
+t05-appearance::before {
+  content:""; height:13px; width:13px; border:1px solid currentColor; border-radius:50%;
+  background:linear-gradient(90deg,currentColor 50%,transparent 50%);
+}
+t05-appearance[data-mode="native"]::before {background:#f35a19;border-color:#de5013}
+t05-appearance[data-mode="light"]::before {background:white}
+t05-appearance[data-mode="dark"]::before {background:black}
+t05-appearance::after {
+  content:""; width:5px; height:5px; border:solid currentColor;
+  border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg);
+}
+t05-appearance:hover {border-color:var(--gray,#697586)}
+t05-appearance:focus-within {outline:3px solid var(--orange,#e76323);outline-offset:2px}
+t05-appearance small {font-size:12px;color:var(--gray,#525f70)}
+t05-appearance select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+:is(.dialog,.mobile,.remote) t05-appearance small {display:none}
+.dhead h2,.dialog .panelhead h2 {margin-right:auto;min-width:0;overflow-wrap:anywhere}
+.remote header,.mobilebrand {flex-wrap:wrap}
+.remote header :is(#status,#live),.mobilebrand .sync {margin-left:auto}
+@media (max-width:1220px) {
+  t05-appearance small {display:none}
+  header .sync {margin-right:4px}
+}
+@media (max-width:620px) {
+  t05-appearance {padding-inline:9px;gap:6px;min-height:42px}
+  main:not(.remote)>header {height:auto;min-height:64px;flex-wrap:wrap;padding-block:8px}
+  main:not(.remote)>header .row {gap:8px;margin-left:auto}
+  .dhead {padding:10px 13px}
+  .dhead h2 {font-size:16px}
+}
+@media (max-width:505px) {
+  main:not(.remote)>header .projecthead {width:100%}
+  main:not(.remote)>header .row {width:100%}
+  main:not(.remote)>header .sync {font-size:12px;margin-right:auto}
+}
+@media (max-width:365px) {
+  main:not(.remote)>header .sync {font-size:0;gap:0}
+  .remote header {gap:7px}
+}
+@media print {t05-appearance {display:none}}
+
+/* No screen color overrides in native mode or in print. Photos, maps, scene
+   artwork and QR codes keep their source colors in every mode. */
+@media screen {
+  :root[data-skin="light"] {
+    color-scheme:light;
+    --bg:#f6f7f8; --surface:#fff; --raised:#eef0f3; --border:#d9dde3;
+    --ink:#17191e; --gray:#505960; --orange:#aa3c0b;
+    --action:#17191e; --actionInk:#fff;
+    --green:#076548; --greenBg:#e6f6ee; --red:#b22323; --redBg:#ffebea;
+    --blue:#214b7e; --blueBg:#e9f2fc; --amber:#904303; --amberBg:#fff0db;
+  }
+  :root[data-skin="dark"] {
+    color-scheme:dark;
+    --bg:#101216; --surface:#1b1e23; --raised:#292d34; --border:#414650;
+    --ink:#f4f5f7; --gray:#bac1cc; --orange:#ffa26f;
+    --action:#f1f3f6; --actionInk:#14171c;
+    --green:#82e1ba; --greenBg:#14392e; --red:#ff9e9e; --redBg:#492125;
+    --blue:#abcdff; --blueBg:#1c324c; --amber:#ffc68c; --amberBg:#442c1d;
+  }
+  :root[data-skin] {background:var(--bg)}
+  :root[data-switching] .btn {transition:none}
+  :root[data-skin] :is(body,button,input,textarea,select) {color:var(--ink)}
+  :root[data-skin] body {background:var(--bg)}
+  :root[data-skin] :is(input,textarea,select,button,.btn):focus-visible {outline-color:var(--orange)}
+  :root[data-skin] :is(input,textarea)::placeholder {color:var(--gray);opacity:1}
+  :root[data-skin] :is(aside,header,.card,.connectionBox,.dialog,.mobile,.capture,.search,
+        .cc-index,.cc-point,.cc-bubble,.cc-compose,.pushcard,.dir,.conversation,
+        .remote .item,.remote .action,.remote label,.worker-shell) {
+      background:var(--surface);color:var(--ink);border-color:var(--border)
+    }
+  :root[data-skin] :is(.remote .brand b,.remote header i) {background:#b94415}
+  :root[data-skin] #list {background:transparent}
+  :root[data-skin] :is(.remote header,.mobile .mobilebrand) {background:transparent}
+  :root[data-skin] :is(.btn,.remote .strong,.audit .light) {
+      background:var(--surface);color:var(--ink);border-color:var(--border)
+    }
+  :root[data-skin] :is(.role,.navend .btn,.proj svg,.presence,.demo,.search,.count,.legend .badge,
+        .task p,.comment,.req,summary,.mono,.mproject,.mreq p,.latest p,.mobile .foot,
+        .eyebrow,.stageTile small,.stageTile h2 svg,.stageTile h2 span,.fields label,
+        .editinputs label,.est span,.specification p,.billtable td small,.sceneBridge,
+        .evidence,.evLine span,.evPair figcaption,.evTitle span,.idverify label,
+        .cc-header small,.cc-foot,.cc-point small,.cc-from small,.cc-from time,.cc-from,
+        .cc-empty,.cc-blurb,.cc-point>span,.remote small,.muted,footer,.privacy,.toprow,
+        .pushcard p) {color:var(--gray)}
+  :root[data-skin] :is(#name,#title) {color:var(--gray)}
+  :root[data-skin] :is(.task,.recLine,.linkpoint,.dataLine,.presence,.opt,.issue,.billfoot,.move,.evBottom,
+        .mobilepoint,.cc-header,.cc-compose,.cc-inline,.cc-box,.cc-index h3,.cc-notif,td) {
+      border-color:var(--border)
+    }
+  :root[data-skin] :is(.intro,.demo,.count,.modebar,.network-switch,th,tr:hover td,.bar,.building,
+        .reference,.latest,.samples,.noimg,.pic img,.editimg,.overlayimg img,
+        .evPair .raw,.evPair .noimg,.sceneBridge,.evGroup>h2 small,.decisionPrior,
+        .idverify,.cc-feed,.cc-setup,.remote figure,.remote .state,.remote .retry) {
+      background:var(--raised);color:var(--gray)
+    }
+  :root[data-skin] :is(.cc-feed,.cc-setup,.decisionPrior,.intro,.idverify,.latest,.remote .retry) {color:var(--ink)}
+  :root[data-skin] :is(input:not([type="checkbox"],[type="range"],[type="file"]),textarea,select,
+        .cc-eta input,.fields input,.fields select,.editinputs input,.idverify input,
+        .idverify textarea,#words,#invite) {
+      background:var(--surface);color:var(--ink);border-color:var(--border)
+    }
+  :root[data-skin] :is(.capture,.remote .action) {box-shadow:0 -8px 14px var(--surface)}
+  :root[data-skin] :is(nav .btn,.modebar .btn,.network-switch .btn,.chips .btn,.btn.plain,.cc-open) {
+      color:var(--gray);background:transparent;border-color:transparent
+    }
+  :root[data-skin] :is(.btn.light,.btn.square,.cc-btn,.linkgo,.cc-detail .cc-btn,.evBottom .btn:where(:not(.primary)),
+        .cc-point:hover,.btn:hover) {background:var(--raised);color:var(--ink)}
+  :root[data-skin] :is(.modebar .btn.sel,.network-switch .btn.sel) {background:var(--surface);color:var(--ink)}
+  :root[data-skin] :is(.btn.primary,.remote .primary,.chips .btn.on,.cc-choose .active,
+        .me .cc-bubble,.digest,.billmetrics>div:first-child,:where(#toast),.cc-btn.send) {
+      background:var(--action);color:var(--actionInk);border-color:var(--action)
+    }
+  :root[data-skin] :is(.digest b,.billmetrics>div:first-child small) {color:inherit}
+  :root[data-skin] :is(.btn.primary,.remote .primary,.cc-btn.send):hover {opacity:.88}
+  :root[data-skin] :is(.verdict.warn,.alert,.squareicon,.audit.dirty,
+        .billtable .bad,.evTop .supp,.mobile h1 small,.cc-point.current,.cc-btn.active,
+        .cc-btn:where(:not(.send)):hover,.cc-clock,.remote .num,.remote .state.hold,
+        nav .btn.active,.linkgo:hover,:where(#notice:not(:empty))) {
+      background:var(--amberBg);color:var(--amber);border-color:var(--amber)
+    }
+  :root[data-skin] :is(.verdict,.queue,.stageTile:nth-child(2) .squareicon,.remote section:not(.digest,.fix,.pass)) {
+      background:var(--blueBg);color:var(--blue)
+    }
+  :root[data-skin] :is(.audit:not(.dirty),.btn.green,.verdict.same,.stageTile:nth-child(3) .squareicon,
+        .agent:not(.me) .cc-bubble,.qrpanel .presence,.remote .state.pass,.remote section.pass) {
+      background:var(--greenBg);color:var(--green);border-color:var(--green)
+    }
+  :root[data-skin] :is(.btn.danger,.remote .state.fix,.remote section.fix,.urgent:not(.me) .cc-bubble) {
+      background:var(--redBg);color:var(--red);border-color:var(--red)
+    }
+  :root[data-skin] :is(.oktext,.sync,.audit h2,.host svg,.evTitle h2,.evInfo summary,.agent .cc-from strong,
+        .cc-summary b,#status.ok,header #live) {color:var(--green)}
+  :root[data-skin] :is(.sync.off,.over,.dataLine i,.audit.dirty h2,.issue b,.issue p,.billtable .bad b,
+        .cc-open span:last-child,.cc-tools,.urgent .cc-from strong,.remote a,#status:not(.ok)) {color:var(--amber)}
+  :root[data-skin] .sceneBridge .btn {color:var(--blue)}
+  :root[data-skin] #brief .plain {color:var(--orange)}
+  :root[data-skin] .sync i {background:currentColor;box-shadow:0 0 0 4px var(--greenBg)}
+  :root[data-skin] .sync.off i {box-shadow:0 0 0 4px var(--amberBg)}
+  :root[data-skin] .pass {--a:var(--green);--bgc:var(--greenBg)}
+  :root[data-skin] .todo {--a:var(--gray);--bgc:var(--raised)}
+  :root[data-skin] .hold {--a:var(--amber);--bgc:var(--amberBg)}
+  :root[data-skin] .fix {--a:var(--red);--bgc:var(--redBg)}
+  :root[data-skin] .badge:not(.legend .badge) {color:var(--a)}
+}

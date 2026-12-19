@@ -74,7 +74,7 @@ async function start(){
  try{await load();listen();flush()}
  catch(e){
  if(e.status===404&&pid!=='sample'&&!project){pid='sample';return start()}
- app.innerHTML='<div class="loader">'+brand+'<h3>'+(e.status===403?'请重新扫码':'浏览器本地存储不可用')+'</h3><p>请检查是否允许浏览器使用本地存储，或使用系统浏览器重试。</p>'+btn('retry','重新连接','RefreshCw')+'</div>'
+ app.innerHTML='<div class="loader">'+brand+'<t05-appearance></t05-appearance><h3>'+(e.status===403?'请重新扫码':'浏览器本地存储不可用')+'</h3><p>请检查是否允许浏览器使用本地存储，或使用系统浏览器重试。</p>'+btn('retry','重新连接','RefreshCw')+'</div>'
  if(!e.status)retry=setTimeout(start,4000)
  }}
 window.addEventListener('online',()=>{if(project&&!stopped){listen();load().catch(()=>{});flush()}})
@@ -90,7 +90,7 @@ function nav(){
 return '<aside><div class="brand"><img src="./mark.svg" width="34" alt=""><b>活动工作台</b></div><div class="role">'+icon('Layers',15)+'蜂鸟创意　/　T05</div><nav>'+Object.entries(pages).map(([id,[ic,n]])=>(id==='list'?'<hr>':'')+btn('nav',n+(id==='inbox'?CC.badge(project.team?.unread):''),ic,id===view?'active':'',id)).join('')+'</nav><div class="navend"><div class="host">'+icon('ShieldCheck',18)+'<span>浏览器暂存<small>仅限模拟资料</small></span></div>'+btn('stopAsk','新建演示副本','Plus','plain')+'</div></aside>'
 }
 function header(){
- return '<header><div class="projecthead"><button data-act="nav" data-v="projects" class="proj">'+icon('Building2',19)+'<strong>'+esc(project.name)+'</strong>'+icon('ChevronDown',15)+'</button>'+(project.demo?'<span class="demo">演示项目</span>':'')+'</div><div class="row">'+presence()+sync()+btn('nav',CC.badge(project.team?.unread),'Bell','square cc-bell','inbox')+btn('qr','模拟打卡','Smartphone','primary')+'</div></header>'
+ return '<header><div class="projecthead"><button data-act="nav" data-v="projects" class="proj">'+icon('Building2',19)+'<strong>'+esc(project.name)+'</strong>'+icon('ChevronDown',15)+'</button>'+(project.demo?'<span class="demo">演示项目</span>':'')+'</div><div class="row">'+presence()+sync()+'<t05-appearance></t05-appearance>'+btn('nav',CC.badge(project.team?.unread),'Bell','square cc-bell','inbox')+btn('qr','模拟打卡','Smartphone','primary')+'</div></header>'
 }
 function title(n,sub,tools=''){return '<div class="line title"><div><h1>'+n+'</h1><p>'+sub+'</p></div><div class="row">'+tools+'</div></div>'}
 function metrics(){
@@ -100,7 +100,7 @@ function metrics(){
 }
 function legend(){return '<div class="legend">'+['pass','hold','fix','todo'].map(k=>tag(k)).join('')+'</div>'}
 function floorplan(big=false){
- return '<section class="card map"><div class="line panelhead"><h2>'+icon('Layers')+'施工点位图</h2>'+btn(big?'close':'expand',big?'关闭':'放大',big?'X':'Maximize','plain')+'</div><div class="gridbg">'+drawMap(project,co,esc)+'</div><div class="line legendline">'+legend()+'<small>点选查看详情</small></div></section>'
+ return '<section class="card map"><div class="line panelhead"><h2>'+icon('Layers')+'施工点位图</h2>'+(big?'<t05-appearance></t05-appearance>':'')+btn(big?'close':'expand',big?'关闭':'放大',big?'X':'Maximize','plain')+'</div><div class="gridbg">'+drawMap(project,co,esc)+'</div><div class="line legendline">'+legend()+'<small>点选查看详情</small></div></section>'
 }
 function todoPanel(){
  let todo=project.points.filter(p=>['hold','fix'].includes(p.status)).sort((a,b)=>last(b).time-last(a).time)
@@ -163,17 +163,63 @@ function notice(){
  const help=view==='plan'?'调整方案 → 切换视角 → 导出方案包':view==='quote'?'试改 5 处 → 对照差异 → 修正后导出':view==='home'?'模拟打卡 → 主舞台 → 试拍演示图 → 负责人复核':''
  return '<div class="review-band"><b>'+text+'</b><span>'+help+'</span><div>'+(worker?'<a href="./?id='+pid+'&tab=home'+(selected?'&point='+encodeURIComponent(selected):'')+'">返回负责人复核 →</a>':btn('stopAsk','新演示','Plus','plain'))+'<button data-act="about">版本说明</button></div></div>'
 }
+// The static review site keeps a checked set of model examples. The local service
+// gets just one of six keys, never the project, prices, locations, or photos.
+const guidance = {
+  "plan": [
+    "布置方案交接",
+    "带着初步点位图到现场逐点核对场地尺寸、承重与电源位置，并把与物料表不符处标注出来。按动线图沿人员与物料通路实走一遍，核对通道净宽、卸货口和临时堆放点是否与物料表所标位置一致。"
+  ],
+  "tight": [
+    "布置方案超出预算",
+    "请对照活动方案与预算表逐项标注不可删的核心点位及其布置费用，锁定核心点位预算范围。再按优先级清单对照报价单与实际使用需求复核附加布置项，将可删减项整理后提交负责人确认。"
+  ],
+  "quote": [
+    "报价复核",
+    "请将报价中的每个点位逐项对照图纸点位表和现场确认记录，核实名称、位置与数量是否对应。再将计量单位对照清单及合同约定单位，并把报价版本与最新版本号、日期和变更记录比对，标注差异待人工复核。"
+  ],
+  "delta": [
+    "报价存在差异",
+    "先对照点位基准清单逐项核对现场报价的项目名称、点位数量和计量单位，标记漏项、重项及口径不一致项。再依据图纸或现场计量记录复核已标记项的数量与单价取值依据，列出需人工确认的差异清单。"
+  ],
+  "fix": [
+    "现场有整改项",
+    "请负责人对照现场点位图和整改清单，向施工人员逐项指认待整改点位并让其复述确认。请施工人员整改后按原拍摄角度补拍点位照片，由负责人对照整改清单逐项核验并留存复核记录。"
+  ],
+  "check": [
+    "验收交接",
+    "复核施工点位时，将参考图、实际照片与签认人逐项对照标注，标出不一致和缺失项。归档前，对照验收依据核对点位编号、影像资料和签认记录是否齐全，缺项如实列明待补。"
+  ]
+}
+function showAdvice() {
+    const topic = view === 'plan' ? ($('.stagework .over') ? 'tight' : 'plan')
+        : view === 'quote' ? ($('.audit.dirty') ? 'delta' : 'quote')
+        : stats().fix ? 'fix' : 'check'
+    const [title, sample] = guidance[topic]
+    sheet('advice', '', 'AI 复核建议',
+        '<h3>'+title+'</h3><p id="adviceSource" role="status"></p>' +
+        '<div class="intro" id="adviceText"></div>' +
+        '<p>DeepSeek V4.1 Flash 1214 [11] · 供人工复核</p>' +
+        '<p>按问题类别匹配预生成示例。未读取项目原文，实时生成需运行新版工作台。</p>')
+    const source = $('#adviceSource'), text = $('#adviceText')
+    source.textContent = '离线示例'
+    text.textContent = sample
+}
+
 function render(){CC.before();baseRender();CC.after()}
 function baseRender(){
  if(!project||stopped)return
  if(worker)return drawPhone()
  document.body.dataset.view=view
  app.innerHTML=nav()+'<main>'+notice()+header()+'<div class="content">'+({inbox,hub:studio.hub,plan:studio.plan,quote:studio.quotePage,home,list:listPage,log:()=>title('验收记录','按最新操作排序。点击记录可回看对应点位的全部照片。')+'<section class="card logs">'+events(liveEvents(),true)+'</section>',phone:codes,report,projects:projectsPage})[view]()+'</div></main>'
+ if (['hub','plan','quote','home','report'].includes(view)) {
+   document.querySelector('.content > .title > .row')?.insertAdjacentHTML('afterbegin',btn('advice','AI 复核建议','','light'))
+ }
  if(['hub','plan'].includes(view))studio.paint()
 }
 function sheet(name,id,title,body,wide=''){
  modal=name;modalId=id
- pop.innerHTML='<div class="backdrop"><section class="dialog '+wide+'" role="dialog" aria-modal="true"><div class="line dhead"><h2>'+title+'</h2>'+btn('close','','X','square')+'</div><div class="dbody">'+body+'</div></section></div>'
+ pop.innerHTML='<div class="backdrop"><section class="dialog '+wide+'" role="dialog" aria-modal="true"><div class="line dhead"><h2>'+title+'</h2><t05-appearance></t05-appearance>'+btn('close','','X','square')+'</div><div class="dbody">'+body+'</div></section></div>'
  document.body.classList.add('locked')
 }
 function close(){pop.innerHTML='';modal='';modalId='';document.body.classList.remove('locked')}
@@ -243,7 +289,7 @@ function drawPhone(){
  (submit?'<div class="capture"><p>只使用模拟图片。试用可展开下方「用演示图试打卡」。</p><div class="row">'+camera('camera',a?'重新拍照':'拍照打卡','Camera','primary',true)+camera('album','相册','Images','',false)+'</div></div>':'')+
  (submit&&project.demo&&['A01','C05'].includes(p.id)?'<details class="samples" open><summary>用演示图试打卡</summary><div class="row">'+btn('sample','蓝色错版','Image','','bad')+btn('sample','陶橙正确版','Image','','ok')+'</div><p>使用示意图并标记为演示记录。</p></details>':'')
  :'<h1>选择打卡点位</h1><div class="mList">'+list+'</div>'
- app.innerHTML=notice()+'<article class="mobile"><div class="line mobilebrand">'+brand+sync()+'</div><div class="mproject">'+esc(project.name)+(project.demo?'　·　演示':'')+'</div>'+(!p&&queue.length?'<div class="alert">本机有 '+queue.length+' 张照片待同步。'+queue.map(x=>btn('pick',esc(x.point),'','plain',x.point)).join('')+'</div>':'')+body+'<p class="foot">'+icon('ShieldCheck',14)+'照片仅存本浏览器，请勿上传真实资料</p></article>'
+ app.innerHTML=notice()+'<article class="mobile"><div class="line mobilebrand">'+brand+sync()+'<t05-appearance></t05-appearance></div><div class="mproject">'+esc(project.name)+(project.demo?'　·　演示':'')+'</div>'+(!p&&queue.length?'<div class="alert">本机有 '+queue.length+' 张照片待同步。'+queue.map(x=>btn('pick',esc(x.point),'','plain',x.point)).join('')+'</div>':'')+body+'<p class="foot">'+icon('ShieldCheck',14)+'照片仅存本浏览器，请勿上传真实资料</p></article>'
 }
 async function jpeg(file){
  if(file.size>36000000)throw Error('照片过大，请选择较小的图片')
@@ -314,6 +360,7 @@ document.addEventListener('change',async e=>{
  e.target.value=''
 })
 document.addEventListener('click',async e=>{
+ if(e.target.closest('t05-appearance'))return
  const {act:a,v}=actInfo(e)
  if(e.target.matches('.backdrop')){close();return}
  if(!a)return
@@ -322,9 +369,10 @@ document.addEventListener('click',async e=>{
  try{
  if(a.startsWith('s-')&&!worker){await studio.run(a.slice(2),v);return}
  switch(a){
- case 'about':sheet('about','','T05 活动工作台 · 评审版','<p>场序的布局、三维示意、物料打包与点算的金额核对在浏览器中运行。点验支持同一浏览器内的打卡、状态联动、主色比较、人工复核和报告导出。消息为本机模拟，提醒依赖浏览器打开。</p><p>使用演示姓名和示意图。各设备独立保存。跨设备连接、推送、CLIP 与 Apple Vision 需运行源码。</p><p><a href="https://github.com/yizhongzhang1227-ops/saig-t05/blob/b4f2d8ee6db5d72e842653dfb204e6efc25ac0a1/REPLAY.md" target="_blank" rel="noopener">完整版本与复演说明 ↗</a></p>');break
+ case 'about':sheet('about','','T05 活动工作台 · 评审版','<p>场序的布局、三维示意、物料打包与点算的金额核对在浏览器中运行。点验支持同一浏览器内的打卡、状态联动、主色比较、人工复核和报告导出。消息为本机模拟，提醒依赖浏览器打开。AI 复核建议取自 DeepSeek V4.1 Flash 1214 [11] 的离线示例，按问题类型本地匹配。实时建议需启动本机服务。</p><p>使用演示姓名和示意图。各设备独立保存。跨设备连接、推送、CLIP 与 Apple Vision 需运行源码。</p><p><a href="https://github.com/yizhongzhang1227-ops/saig-t05/blob/main/REPLAY.md" target="_blank" rel="noopener">完整版本与复演说明 ↗</a></p>');break
  case 'fresh':{const o=await request('create',{template:'demo'});location.assign('./?id='+o.id+'&tab='+view);break}
  case 'g-options':settings();break
+ case 'advice':showAdvice();break
  case 'close':close();break
  case 'retry':clearTimeout(retry);start();break
  case 'nav':studio.reset();go(v);break
@@ -335,7 +383,7 @@ document.addEventListener('click',async e=>{
 
  case 'pick':selected=v;history.replaceState(null,'',base+'?role=worker&id='+pid+(v?'&p='+v:''));render();window.scrollTo(0,0);break
  case 'edit':editing=point(v).ver;edit(v);break
- case 'zoom':document.body.insertAdjacentHTML('beforeend','<div id="zoom" data-act="unzoom">'+picture(v)+btn('unzoom','关闭','X')+'</div>');break
+ case 'zoom':document.body.insertAdjacentHTML('beforeend','<div id="zoom" data-act="unzoom">'+picture(v)+'<div class="row"><t05-appearance></t05-appearance>'+btn('unzoom','关闭','X')+'</div></div>');break
  case 'unzoom':$('#zoom')?.remove();break
  case 'update':await request('edit',{point:v,ver:editing,req:$('#req').value,photo:temp});await load();detail(v);hint('要求已更新');break
  case 'review':{
