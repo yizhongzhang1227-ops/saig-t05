@@ -98,7 +98,7 @@ class MobileBridge:
         for delay in (1,2,3,4):
             if s['end'].wait(delay) or not self.active(s) or s['child'] is not c or c.poll() is not None or s.get('serial')!=serial:return
             try:
-                for path,name in (('/', 'phone.html'),('/mobile.js','mobile.js')):
+                for path,name in (('/', 'index.html'),('/mobile.js','mobile.js')):
                     data=subprocess.check_output(['/usr/bin/curl','-fSs','--connect-timeout','5','--max-time','10','--proto','=https',url+path],timeout=13,stderr=subprocess.DEVNULL)
                     if data!=(HERE/name).read_bytes():raise ValueError('unexpected response')
                 if self.active(s) and s['child'] is c and c.poll() is None and s.get('serial')==serial:
@@ -218,9 +218,9 @@ class Phone(BaseHTTPRequestHandler):
             mime='text/css' if self.path.endswith('.css') else 'text/javascript'
             return self.send((HERE.parent/'web'/self.path[1:]).read_bytes(),mime=mime+';charset=utf-8')
         if self.path in ('/boss/','/boss/boss.js','/boss/app.webmanifest','/boss/sw.js','/boss/icon.png'):
-            f={'/boss/':'boss.html'}.get(self.path,self.path.split('/')[-1])
+            f={'/boss/':'index.html'}.get(self.path,self.path.split('/')[-1])
             return self.send((HERE/'boss'/f).read_bytes(),mime={'html':'text/html;charset=utf-8','js':'text/javascript;charset=utf-8','webmanifest':'application/manifest+json','png':'image/png'}[f.split('.')[-1]])
-        if self.path=='/':return self.send((HERE/'phone.html').read_bytes(),mime='text/html; charset=utf-8')
+        if self.path=='/':return self.send((HERE/'index.html').read_bytes(),mime='text/html; charset=utf-8')
         if self.path=='/mobile.js':return self.send((HERE/'mobile.js').read_bytes(),mime='text/javascript; charset=utf-8')
         return self.send(status=404)
     def do_POST(self):
