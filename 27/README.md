@@ -1,5 +1,7 @@
 # 第 27 题 · 点算｜物料清单与报价核查
 
+[▶ 在线播放 · 1080p](https://yizhongzhang1227-ops.github.io/saig-t05/demo/27/)　·　[直接试用](https://yizhongzhang1227-ops.github.io/saig-t05/?tab=quote)　·　[下载 MP4](https://yizhongzhang1227-ops.github.io/saig-t05/demo/27/demo.mp4)
+
 [观看或下载本题独立实录 · 04:27](demo.mp4)　·　[分题验收时间表](分题验收时间表.txt)　·　[演示源码](https://github.com/yizhongzhang1227-ops/saig-t05/tree/b4f2d8ee6db5d72e842653dfb204e6efc25ac0a1)
 
 核对一张仍有 12 行的报价单，找出漏报、重复及三处计量和价格差异。修正后核对税额与大写。

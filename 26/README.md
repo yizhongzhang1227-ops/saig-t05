@@ -1,5 +1,7 @@
 # 第 26 题 · 场序｜场地布置与报价
 
+[▶ 在线播放 · 1080p](https://yizhongzhang1227-ops.github.io/saig-t05/demo/26/)　·　[直接试用](https://yizhongzhang1227-ops.github.io/saig-t05/?tab=plan)　·　[下载 MP4](https://yizhongzhang1227-ops.github.io/saig-t05/demo/26/demo.mp4)
+
 [观看或下载本题独立实录 · 04:23](demo.mp4)　·　[分题验收时间表](分题验收时间表.txt)　·　[演示源码](https://github.com/yizhongzhang1227-ops/saig-t05/tree/b4f2d8ee6db5d72e842653dfb204e6efc25ac0a1)
 
 从 80 人发布会切换到 40 人工作坊，检查平面点位、三维示意、物料和报价怎样联动。
