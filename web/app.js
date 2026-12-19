@@ -215,12 +215,72 @@ function codes(){
 function projectsPage(){
  return title('项目管理','每个项目独立保存点位、照片和验收进度。',btn('create','导入 / 手动建点','FileUp')+btn('s-new','新建活动','Plus','primary'))+'<div class="projectlist">'+project.choices.map(x=>'<section class="card pitem"><span class="building">'+icon('Building2',24)+'</span><div><h3>'+esc(x.name)+'</h3><p>'+esc(x.venue)+(x.demo?'　·　演示':'')+'</p></div>'+(x.id===pid?'<span class="demo">使用中</span>':btn('switch','进入','ArrowRight','',x.id))+'</section>').join('')+'</div><section class="card setting"><h2>本机服务</h2><p>视觉比对　'+(project.engine?'' + (project.semantic?'CLIP + Apple Vision · 本机比对':'Apple Vision · 保守模式')+'':'引擎准备中或不可用，可继续人工验收')+'</p><p>局域网使用可信网络，跨网码经临时 HTTPS 通道传输。持码者可查看点位和打卡照片、提交打卡，验收权限仅限本机。重置将一并关闭跨网码。</p>'+btn('rotateAsk','重置本项目打卡码','RefreshCw')+'</section>'
 }
+// The static review site keeps a checked set of model examples. The local service
+// gets just one of six keys, never the project, prices, locations, or photos.
+const guidance = {
+  "plan": [
+    "布置方案交接",
+    "带着初步点位图到现场逐点核对场地尺寸、承重与电源位置，并把与物料表不符处标注出来。按动线图沿人员与物料通路实走一遍，核对通道净宽、卸货口和临时堆放点是否与物料表所标位置一致。"
+  ],
+  "tight": [
+    "布置方案超出预算",
+    "请对照活动方案与预算表逐项标注不可删的核心点位及其布置费用，锁定核心点位预算范围。再按优先级清单对照报价单与实际使用需求复核附加布置项，将可删减项整理后提交负责人确认。"
+  ],
+  "quote": [
+    "报价复核",
+    "请将报价中的每个点位逐项对照图纸点位表和现场确认记录，核实名称、位置与数量是否对应。再将计量单位对照清单及合同约定单位，并把报价版本与最新版本号、日期和变更记录比对，标注差异待人工复核。"
+  ],
+  "delta": [
+    "报价存在差异",
+    "先对照点位基准清单逐项核对现场报价的项目名称、点位数量和计量单位，标记漏项、重项及口径不一致项。再依据图纸或现场计量记录复核已标记项的数量与单价取值依据，列出需人工确认的差异清单。"
+  ],
+  "fix": [
+    "现场有整改项",
+    "请负责人对照现场点位图和整改清单，向施工人员逐项指认待整改点位并让其复述确认。请施工人员整改后按原拍摄角度补拍点位照片，由负责人对照整改清单逐项核验并留存复核记录。"
+  ],
+  "check": [
+    "验收交接",
+    "复核施工点位时，将参考图、实际照片与签认人逐项对照标注，标出不一致和缺失项。归档前，对照验收依据核对点位编号、影像资料和签认记录是否齐全，缺项如实列明待补。"
+  ]
+}
+async function showAdvice() {
+    const topic = view === 'plan' ? ($('.stagework .over') ? 'tight' : 'plan')
+        : view === 'quote' ? ($('.audit.dirty') ? 'delta' : 'quote')
+        : stats().fix ? 'fix' : 'check'
+    const [title, sample] = guidance[topic]
+    const live = Boolean(project.advice)
+    sheet('advice', '', 'AI 复核建议',
+        '<h3>'+title+'</h3><p id="adviceSource" role="status"></p>' +
+        '<div class="intro" id="adviceText"></div>' +
+        '<p>DeepSeek V4.1 Flash 1214 [11] · 供人工复核</p>' +
+        '<p>'+(live ? '仅按问题类别请求建议，不发送项目文字、报价或图片。' :
+            '按问题类别匹配预生成示例。未读取项目原文，实时生成需运行新版工作台。')+'</p>')
+    const source = $('#adviceSource'), text = $('#adviceText')
+    source.textContent = live ? '正在生成，先显示离线示例' : '离线示例'
+    text.textContent = sample
+    if (!live) return
+    try {
+        const response = await fetch('/advice', {method:'POST', cache:'no-store',
+            headers:{'Content-Type':'application/json'}, body:JSON.stringify({topic}),
+            signal:AbortSignal.timeout(21000), redirect:'error'})
+        const data = await response.json()
+        if (!response.ok || data.model !== 'deepseek-v4.1-flash-1214' || !data.text) throw Error()
+        text.textContent = data.text
+        source.textContent = '实时生成 · '+data.model
+    } catch {
+        source.textContent = '实时通道不可用，保留离线示例'
+    }
+}
+
 function render(){CC.before();baseRender();CC.after()}
 function baseRender(){
  if(!project||stopped)return
  if(worker)return drawPhone()
  document.body.dataset.view=view
  app.innerHTML=nav()+'<main>'+header()+'<div class="content">'+({inbox,hub:studio.hub,plan:studio.plan,quote:studio.quotePage,home,list:listPage,log:()=>title('验收记录','按最新操作排序。点击记录可回看对应点位的全部照片。')+'<section class="card logs">'+events(liveEvents(),true)+'</section>',phone:codes,report,projects:projectsPage})[view]()+'</div></main>'
+ if (['hub','plan','quote','home','report'].includes(view)) {
+   document.querySelector('.content > .title > .row')?.insertAdjacentHTML('afterbegin',btn('advice','AI 复核建议','','light'))
+ }
  if(['hub','plan'].includes(view))studio.paint()
 }
 function sheet(name,id,title,body,wide=''){
@@ -377,6 +437,7 @@ document.addEventListener('click',async e=>{
  switch(a){
  case 'g-pair':await pair();break
  case 'g-options':settings();break
+ case 'advice':showAdvice();break
  case 'close':close();break
  case 'retry':clearTimeout(retry);start();break
  case 'nav':studio.reset();go(v);break

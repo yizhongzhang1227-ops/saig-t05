@@ -92,6 +92,7 @@ def snapshot(pr,admin):
     o['points']=[{**p,'history':[enrich(a) for a in p['history']]} for p in pr['points']]
     if admin:
         o['evidence']=decisions.data(pr,enrich)
+        o['advice']=True
         o['plan']=pr.get('plan')
         o['ledger']=pr.get('ledger',{})
         o['semantic']=(ENGINE/'compare').exists() and (ENGINE/'vision.onnx').exists()
@@ -208,6 +209,12 @@ class Handler(BaseHTTPRequestHandler):
         admin=self.client_address[0]=='127.0.0.1' and host in (LOCAL,'localhost:'+str(PORT))
         if not admin and (host.lower() not in [h for h in [BONJOUR,(LAN+':'+str(PORT)) if LAN else ''] if h] or not ipaddress.ip_address(self.client_address[0]).is_private):return self.send({'error':'请使用点验中的项目二维码访问'},403)
         if post and (self.headers.get('Origin')!='http://'+host or self.headers.get_content_type()!='application/json'):return self.send({},403)
+        if post and path=='/advice':
+            if not admin:return self.send({},403)
+            size=int(self.headers.get('Content-Length','0'))
+            if not 0<size<=80:return self.send({},413)
+            from saig_advice import reply
+            return self.send(*reply(json.loads(self.rfile.read(size))))
         if not post and path.startswith('/studio/') and admin and re.fullmatch(r'/studio/[a-z]+\.(js|css|jpg)',path):
             return self.send((WEB/path[1:]).read_bytes(),mime={'js':'text/javascript','css':'text/css','jpg':'image/jpeg'}[path.split('.')[-1]])
         if not post and re.fullmatch(r'/(?:scene/)?[a-z]+\.(?:js|mjs|css)|/art/[a-z]+\.jpg|/mark.svg',path):
