@@ -78,3 +78,7 @@
 - server.py、inspect.swift、semantic.py 是主机、图像特征及本地判断代码。web 是直接可运行的双端页面。src 为设计与核价的可编辑模块，需重新构建时在 src 执行 npm ci 及 node build.cjs。运行成品不需要 Node。
 - 场地示例使用 Poly Haven 的 Events Hall Interior、School Hall，作者 Dimitrios Savva 和 Jarod Guest，CC0。场序原有离线渲染、点算初版及点验的代码和演示示意沿用本项目原件。图标、二维码和前端依赖许可见 vendor。
 - 视觉模型为 Xenova/clip-vit-base-patch32 的量化图像编码器，版本 6b7c523703ae26e39be4b03774966f8571c7f523。模型地址 https://huggingface.co/Xenova/clip-vit-base-patch32 。engine/text.json 由同版量化文本编码器及 tokenizer.json 预计算。重建方式见 engine/vectors.py，模型输入为公开英文场景描述。ONNX Runtime 1.32.0 与本机 Apple 芯片运行程序放在 engine，许可与第三方声明随附。engine/build.sh 可在对应的 Mac 上重建比较程序。
+
+## SAIG 分题复验
+
+[26 场序、27 点算、28 点验的独立操作、三轮测试结果与 AI 引用](CITATIONS.md)。每题可通过左栏独立打开，共享同一工程、清单和点位编号。公开版与本机增强版的区别参见 [复演说明](REPLAY.md)。
